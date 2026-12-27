@@ -1,6 +1,6 @@
 # CodeChella · Arquitetura Limpa em Java
 
-API para cadastrar, listar, alterar e excluir usuários pelo CPF. O projeto usa esse fluxo para estudar como manter as regras de negócio separadas do transporte HTTP e da persistência.
+API para cadastrar, listar, alterar e excluir usuários. O projeto usa esse fluxo para estudar como manter as regras de negócio separadas do transporte HTTP e da persistência.
 
 **Java 17 · Spring Boot 3.2.2 · Spring Data JPA · PostgreSQL · Maven**
 
@@ -21,7 +21,7 @@ Uma forma de explorar a separação das camadas é comparar o DTO recebido pela 
 
 ## Execução local
 
-Use JDK 17 e PostgreSQL em `localhost:5432`. Crie um banco local chamado `codechella_db` ou use uma conta de desenvolvimento com permissão para criá-lo quando a URL permitir. Confira o [application.properties](src/main/resources/application.properties) e forneça as credenciais por `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD` no ambiente de execução. Evite versionar credenciais pessoais.
+Use JDK 17 e PostgreSQL em `localhost:5432`. Crie o banco `codechella_db` antes de iniciar. Confira o [application.properties](src/main/resources/application.properties) e forneça as credenciais por `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD` no ambiente de execução. Evite versionar credenciais pessoais.
 
 Na raiz, escolha o comando adequado ao seu terminal.
 
@@ -46,7 +46,7 @@ O projeto usa `spring.jpa.hibernate.ddl-auto=update`. Use um banco de desenvolvi
 
 ### Exemplo de cadastro
 
-Salve os dados fictícios em `usuario.json`. O campo `nascimento` usa o formato de data ISO.
+Salve os dados fictícios em `usuario.json`. O campo `nascimento` usa o formato `AAAA-MM-DD`. O construtor de [Usuario](src/main/java/br/com/alura/codechella/domain/entities/usuario/Usuario.java) exige o CPF com pontos e hífen (`000.000.000-00`). A expressão regular confere o formato, sem validar os dígitos verificadores.
 
 ```json
 {
@@ -62,7 +62,14 @@ curl -i -X POST http://localhost:8080/usuarios -H "Content-Type: application/jso
 curl -i http://localhost:8080/usuarios
 ```
 
-Confira se o usuário aparece na listagem. Para testar uma alteração, use o CPF salvo na URL e mantenha o mesmo identificador no corpo da requisição.
+Confira se o usuário aparece na listagem. O GET lista todos os usuários. Para testar uma alteração, edite o nome em `usuario.json`, preserve o CPF do exemplo e execute:
+
+```bash
+curl -i -X PUT http://localhost:8080/usuarios/123.456.789-09 -H "Content-Type: application/json" --data-binary @usuario.json
+curl -i http://localhost:8080/usuarios
+```
+
+O [adaptador JPA](src/main/java/br/com/alura/codechella/infra/gateways/RepositorioDeUsuarioJpa.java) usa o CPF da URL na busca e mantém o ID interno ao atualizar. Use um CPF existente. Se a busca falhar, a atualização devolve `null` ao controlador e a exclusão tenta acessar o ID de uma entidade ausente. Esses caminhos não implementam uma resposta 404 explícita.
 
 ## Testes e origem
 
